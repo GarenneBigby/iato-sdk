@@ -1,0 +1,54 @@
+{
+  "name": "iato-sdk",
+  "version": "1.0.1",
+  "description": "Official TypeScript SDK for the IATO API — website crawling, content governance, and AI-powered information architecture.",
+  "main": "dist/index.js",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format cjs,esm --dts --clean",
+    "dev": "tsup src/index.ts --format cjs,esm --dts --watch",
+    "lint": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "iato",
+    "crawler",
+    "website-crawler",
+    "content-governance",
+    "information-architecture",
+    "sitemap",
+    "seo",
+    "mcp",
+    "ai"
+  ],
+  "author": "IATO",
+  "license": "MIT",
+  "homepage": "https://iato.ai",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/GarenneBigby/iato-sdk.git"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "devDependencies": {
+    "tsup": "^8.0.0",
+    "typescript": "^5.4.0",
+    "vitest": "^1.6.0"
+  }
+}
