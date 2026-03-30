@@ -41,7 +41,7 @@
   "homepage": "https://iato.ai",
   "repository": {
     "type": "git",
-    "url": "https://github.com/GarenneBigby/iato-sdk.git"
+    "url": "https://github.com/IATO-ai/iato-sdk.git"
   },
   "engines": {
     "node": ">=18.0.0"
