@@ -103,11 +103,43 @@ export class ExtractionRules {
     return this.http.get('/api/extraction-rules', undefined, opts);
   }
 
-  async create(data: { name: string; selector: string; attribute?: string }, opts?: RequestOptions): Promise<ExtractionRule> {
+  async get(ruleId: number, opts?: RequestOptions): Promise<ExtractionRule> {
+    return this.http.get(`/api/extraction-rules/${ruleId}`, undefined, opts);
+  }
+
+  async create(data: {
+    name: string;
+    rule_type: 'xpath' | 'css' | 'regex';
+    selector: string;
+    target?: 'text' | 'html' | 'attribute' | 'count';
+    description?: string;
+    target_attribute?: string;
+    regex_group?: number;
+    required?: boolean;
+    default_value?: string;
+    match_all?: boolean;
+  }, opts?: RequestOptions): Promise<ExtractionRule> {
     return this.http.post('/api/extraction-rules', data, opts);
   }
 
-  async test(data: { url: string; selector: string; attribute?: string }, opts?: RequestOptions): Promise<{ results: unknown[] }> {
+  async update(ruleId: number, data: Partial<Omit<ExtractionRule, 'id' | 'created_at' | 'updated_at'>>, opts?: RequestOptions): Promise<ExtractionRule> {
+    return this.http.put(`/api/extraction-rules/${ruleId}`, data, opts);
+  }
+
+  async delete(ruleId: number, opts?: RequestOptions): Promise<void> {
+    await this.http.delete(`/api/extraction-rules/${ruleId}`, opts);
+  }
+
+  async test(data: {
+    url: string;
+    rule: {
+      rule_type: 'xpath' | 'css' | 'regex';
+      selector: string;
+      target?: 'text' | 'html' | 'attribute' | 'count';
+      target_attribute?: string;
+      regex_group?: number;
+    };
+  }, opts?: RequestOptions): Promise<{ status: string; url: string; results: unknown[]; count: number }> {
     return this.http.post('/api/extraction-rules/test', data, opts);
   }
 }

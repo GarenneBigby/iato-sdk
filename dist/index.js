@@ -318,6 +318,10 @@ var Crawls = class {
   async structuredData(jobId, opts) {
     return this.http.get(`/api/crawl/jobs/${jobId}/structured-data`, void 0, opts);
   }
+  /** Get extracted data from custom extraction rules. */
+  async extractedData(jobId, params, opts) {
+    return this.http.get(`/api/crawl/jobs/${jobId}/extracted-data`, params, opts);
+  }
   // ─── Export ───
   /** Export crawl as CSV. */
   async exportCsv(jobId, opts) {
@@ -453,6 +457,27 @@ var Sitemaps = class {
   /** AI structure suggestions. */
   async suggestStructure(sitemapId, opts) {
     return this.http.post(`/api/sitemaps/${sitemapId}/ai-assistant/quick-actions/suggest-structure`, void 0, opts);
+  }
+  // ─── Export ───
+  /** Export sitemap as JSON. */
+  async exportJson(sitemapId, opts) {
+    return this.http.get(`/api/sitemaps/${sitemapId}/export`, { format: "json" }, opts);
+  }
+  /** Export sitemap as CSV. */
+  async exportCsv(sitemapId, opts) {
+    return this.http.getBlob(`/api/sitemaps/${sitemapId}/export`, { format: "csv" }, opts);
+  }
+  /** Export sitemap as HTML. */
+  async exportHtml(sitemapId, params, opts) {
+    return this.http.getBlob(`/api/sitemaps/${sitemapId}/export`, { format: "html", ...params }, opts);
+  }
+  /** Export redirect map as CSV. */
+  async exportRedirects(sitemapId, params, opts) {
+    return this.http.getBlob(`/api/sitemaps/${sitemapId}/export`, { format: "redirects", ...params }, opts);
+  }
+  /** Export redirect map as JSON. */
+  async exportRedirectsJson(sitemapId, params, opts) {
+    return this.http.get(`/api/sitemaps/${sitemapId}/export`, { format: "redirects_json", ...params }, opts);
   }
 };
 
@@ -654,8 +679,17 @@ var ExtractionRules = class {
   async list(opts) {
     return this.http.get("/api/extraction-rules", void 0, opts);
   }
+  async get(ruleId, opts) {
+    return this.http.get(`/api/extraction-rules/${ruleId}`, void 0, opts);
+  }
   async create(data, opts) {
     return this.http.post("/api/extraction-rules", data, opts);
+  }
+  async update(ruleId, data, opts) {
+    return this.http.put(`/api/extraction-rules/${ruleId}`, data, opts);
+  }
+  async delete(ruleId, opts) {
+    await this.http.delete(`/api/extraction-rules/${ruleId}`, opts);
   }
   async test(data, opts) {
     return this.http.post("/api/extraction-rules/test", data, opts);

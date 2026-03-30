@@ -42,6 +42,8 @@ export type {
   HealthStatus,
   OrgMember,
   Invitation,
+  RedirectMapEntry,
+  RedirectMapSummary,
 } from './types';
 
 // Errors

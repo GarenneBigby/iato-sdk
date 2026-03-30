@@ -1,8 +1,8 @@
 import type { HttpClient } from '../client';
 import type {
   CrawlJob, CrawlStartParams, Page, CrawlStats,
-  BrokenLink, Redirect, Duplicate, SeoIssue, PerformanceData,
-  PaginationParams, RequestOptions, CompareResult,
+  BrokenLink, Redirect, DuplicatesResponse, SeoIssue, PerformanceData,
+  PaginationParams, RequestOptions, CompareResult, ExtractedDataResponse,
 } from '../types';
 
 export class Crawls {
@@ -70,7 +70,7 @@ export class Crawls {
   }
 
   /** Get duplicate pages. */
-  async duplicates(jobId: string, opts?: RequestOptions): Promise<{ duplicates: Duplicate[] }> {
+  async duplicates(jobId: string, opts?: RequestOptions): Promise<DuplicatesResponse> {
     return this.http.get(`/api/crawl/jobs/${jobId}/duplicates`, undefined, opts);
   }
 
@@ -92,6 +92,11 @@ export class Crawls {
   /** Get structured data (JSON-LD, microdata). */
   async structuredData(jobId: string, opts?: RequestOptions): Promise<{ structured_data: unknown[] }> {
     return this.http.get(`/api/crawl/jobs/${jobId}/structured-data`, undefined, opts);
+  }
+
+  /** Get extracted data from custom extraction rules. */
+  async extractedData(jobId: string, params?: { field_name?: string; limit?: number; offset?: number }, opts?: RequestOptions): Promise<ExtractedDataResponse> {
+    return this.http.get(`/api/crawl/jobs/${jobId}/extracted-data`, params as Record<string, unknown>, opts);
   }
 
   // ─── Export ───

@@ -1,5 +1,5 @@
 import type { HttpClient } from '../client';
-import type { Sitemap, SitemapNode, AIPlan, Conversation, RequestOptions } from '../types';
+import type { Sitemap, SitemapNode, AIPlan, Conversation, RedirectMapEntry, RedirectMapSummary, RequestOptions } from '../types';
 
 export class Sitemaps {
   constructor(private readonly http: HttpClient) {}
@@ -122,5 +122,32 @@ export class Sitemaps {
   /** AI structure suggestions. */
   async suggestStructure(sitemapId: string, opts?: RequestOptions): Promise<{ suggestions: unknown }> {
     return this.http.post(`/api/sitemaps/${sitemapId}/ai-assistant/quick-actions/suggest-structure`, undefined, opts);
+  }
+
+  // ─── Export ───
+
+  /** Export sitemap as JSON. */
+  async exportJson(sitemapId: string, opts?: RequestOptions): Promise<unknown> {
+    return this.http.get(`/api/sitemaps/${sitemapId}/export`, { format: 'json' } as Record<string, unknown>, opts);
+  }
+
+  /** Export sitemap as CSV. */
+  async exportCsv(sitemapId: string, opts?: RequestOptions): Promise<ArrayBuffer> {
+    return this.http.getBlob(`/api/sitemaps/${sitemapId}/export`, { format: 'csv' } as Record<string, unknown>, opts);
+  }
+
+  /** Export sitemap as HTML. */
+  async exportHtml(sitemapId: string, params?: { theme?: string; color?: string }, opts?: RequestOptions): Promise<ArrayBuffer> {
+    return this.http.getBlob(`/api/sitemaps/${sitemapId}/export`, { format: 'html', ...params } as Record<string, unknown>, opts);
+  }
+
+  /** Export redirect map as CSV. */
+  async exportRedirects(sitemapId: string, params?: { redirect_code?: number }, opts?: RequestOptions): Promise<ArrayBuffer> {
+    return this.http.getBlob(`/api/sitemaps/${sitemapId}/export`, { format: 'redirects', ...params } as Record<string, unknown>, opts);
+  }
+
+  /** Export redirect map as JSON. */
+  async exportRedirectsJson(sitemapId: string, params?: { redirect_code?: number }, opts?: RequestOptions): Promise<{ redirects: RedirectMapEntry[]; summary: RedirectMapSummary }> {
+    return this.http.get(`/api/sitemaps/${sitemapId}/export`, { format: 'redirects_json', ...params } as Record<string, unknown>, opts);
   }
 }

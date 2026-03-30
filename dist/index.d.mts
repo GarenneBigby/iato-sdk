@@ -102,6 +102,8 @@ interface CrawlStartParams {
     credential_id?: string;
     form_auth_id?: string;
     extraction_rule_ids?: string[];
+    /** Enable duplicate page detection during crawl (default: true). */
+    detect_duplicates?: boolean;
     idempotency_key?: string;
 }
 interface Page {
@@ -142,10 +144,41 @@ interface Redirect {
     status_code: number;
     chain_length: number;
 }
+interface RedirectMapEntry {
+    source_url: string;
+    destination_url: string;
+    status_code: number;
+    redirect_type: 'crawl_detected' | 'user_decision' | 'url_changed' | 'node_redirect';
+    chain_length: number;
+    notes: string;
+}
+interface RedirectMapSummary {
+    total: number;
+    crawl_detected: number;
+    user_decision: number;
+    url_changed: number;
+    node_redirect: number;
+}
 interface Duplicate {
-    url_a: string;
-    url_b: string;
-    similarity: number;
+    page_id_1: number;
+    page_id_2: number;
+    url_1: string;
+    url_2: string;
+    title_1?: string;
+    title_2?: string;
+    similarity_score: number;
+    duplicate_type: 'exact' | 'near' | 'partial';
+    title_match: boolean;
+    content_hash_match: boolean;
+}
+interface DuplicatesResponse {
+    duplicate_pairs: Duplicate[];
+    summary: {
+        exact: number;
+        near: number;
+        partial: number;
+        total: number;
+    };
 }
 interface SeoIssue {
     url: string;
@@ -293,11 +326,40 @@ interface Credential {
     created_at: string;
 }
 interface ExtractionRule {
-    id: string;
+    id: number;
     name: string;
+    description?: string;
+    rule_type: 'xpath' | 'css' | 'regex';
     selector: string;
-    attribute?: string;
+    target: 'text' | 'html' | 'attribute' | 'count';
+    target_attribute?: string;
+    regex_group?: number;
+    required: boolean;
+    default_value?: string;
+    match_all: boolean;
     created_at: string;
+    updated_at?: string;
+}
+interface ExtractedDataItem {
+    id: number;
+    page_id: number;
+    job_id: number;
+    rule_id: number;
+    field_name: string;
+    extracted_value: string | null;
+    extraction_success: boolean;
+    error_message: string | null;
+    created_at: string;
+    page_url: string;
+    rule_name: string;
+}
+interface ExtractedDataResponse {
+    data: ExtractedDataItem[];
+    count: number;
+    by_field: Record<string, {
+        count: number;
+        success: number;
+    }>;
 }
 interface FormAuth {
     id: string;
@@ -443,9 +505,7 @@ declare class Crawls {
         redirects: Redirect[];
     }>;
     /** Get duplicate pages. */
-    duplicates(jobId: string, opts?: RequestOptions): Promise<{
-        duplicates: Duplicate[];
-    }>;
+    duplicates(jobId: string, opts?: RequestOptions): Promise<DuplicatesResponse>;
     /** Get SEO issues. */
     seoIssues(jobId: string, opts?: RequestOptions): Promise<{
         issues: SeoIssue[];
@@ -462,6 +522,12 @@ declare class Crawls {
     structuredData(jobId: string, opts?: RequestOptions): Promise<{
         structured_data: unknown[];
     }>;
+    /** Get extracted data from custom extraction rules. */
+    extractedData(jobId: string, params?: {
+        field_name?: string;
+        limit?: number;
+        offset?: number;
+    }, opts?: RequestOptions): Promise<ExtractedDataResponse>;
     /** Export crawl as CSV. */
     exportCsv(jobId: string, opts?: RequestOptions): Promise<ArrayBuffer>;
     /** Export crawl as JSON. */
@@ -556,6 +622,26 @@ declare class Sitemaps {
     /** AI structure suggestions. */
     suggestStructure(sitemapId: string, opts?: RequestOptions): Promise<{
         suggestions: unknown;
+    }>;
+    /** Export sitemap as JSON. */
+    exportJson(sitemapId: string, opts?: RequestOptions): Promise<unknown>;
+    /** Export sitemap as CSV. */
+    exportCsv(sitemapId: string, opts?: RequestOptions): Promise<ArrayBuffer>;
+    /** Export sitemap as HTML. */
+    exportHtml(sitemapId: string, params?: {
+        theme?: string;
+        color?: string;
+    }, opts?: RequestOptions): Promise<ArrayBuffer>;
+    /** Export redirect map as CSV. */
+    exportRedirects(sitemapId: string, params?: {
+        redirect_code?: number;
+    }, opts?: RequestOptions): Promise<ArrayBuffer>;
+    /** Export redirect map as JSON. */
+    exportRedirectsJson(sitemapId: string, params?: {
+        redirect_code?: number;
+    }, opts?: RequestOptions): Promise<{
+        redirects: RedirectMapEntry[];
+        summary: RedirectMapSummary;
     }>;
 }
 
@@ -747,17 +833,35 @@ declare class ExtractionRules {
     list(opts?: RequestOptions): Promise<{
         rules: ExtractionRule[];
     }>;
+    get(ruleId: number, opts?: RequestOptions): Promise<ExtractionRule>;
     create(data: {
         name: string;
+        rule_type: 'xpath' | 'css' | 'regex';
         selector: string;
-        attribute?: string;
+        target?: 'text' | 'html' | 'attribute' | 'count';
+        description?: string;
+        target_attribute?: string;
+        regex_group?: number;
+        required?: boolean;
+        default_value?: string;
+        match_all?: boolean;
     }, opts?: RequestOptions): Promise<ExtractionRule>;
+    update(ruleId: number, data: Partial<Omit<ExtractionRule, 'id' | 'created_at' | 'updated_at'>>, opts?: RequestOptions): Promise<ExtractionRule>;
+    delete(ruleId: number, opts?: RequestOptions): Promise<void>;
     test(data: {
         url: string;
-        selector: string;
-        attribute?: string;
+        rule: {
+            rule_type: 'xpath' | 'css' | 'regex';
+            selector: string;
+            target?: 'text' | 'html' | 'attribute' | 'count';
+            target_attribute?: string;
+            regex_group?: number;
+        };
     }, opts?: RequestOptions): Promise<{
+        status: string;
+        url: string;
         results: unknown[];
+        count: number;
     }>;
 }
 declare class FormAuths {
@@ -893,4 +997,4 @@ declare class IATO {
     constructor(config: IATOConfig);
 }
 
-export { type AIPlan, type ApiKey, Auth, AuthenticationError, type BrokenLink, type Classification, type CompareResult, type Conversation, type CrawlJob, type CrawlSettings, type CrawlStartParams, type CrawlStats, Crawls, type Credential, Credentials, type Duplicate, type ExtractionRule, ExtractionRules, type FormAuth, FormAuths, Health, type HealthStatus, HttpClient, IATO, type IATOConfig, IATOError, Inventory, type InventoryItem, type InventoryStats, type Invitation, Navigation, type NavigationItem, type NavigationMenu, type NavigationStats, NotFoundError, type OrgMember, Organization, type Page, type PaginatedResponse, type PaginationParams, type PerformanceData, type Quota, RateLimitError, type Redirect, type Report, Reports, type RequestOptions, type Schedule, Schedules, type SeoIssue, type Sitemap, type SitemapNode, Sitemaps, Taxonomy, type TaxonomyTerm, type UserProfile, Users, ValidationError, type Webhook, Webhooks, type Workspace, Workspaces };
+export { type AIPlan, type ApiKey, Auth, AuthenticationError, type BrokenLink, type Classification, type CompareResult, type Conversation, type CrawlJob, type CrawlSettings, type CrawlStartParams, type CrawlStats, Crawls, type Credential, Credentials, type Duplicate, type ExtractionRule, ExtractionRules, type FormAuth, FormAuths, Health, type HealthStatus, HttpClient, IATO, type IATOConfig, IATOError, Inventory, type InventoryItem, type InventoryStats, type Invitation, Navigation, type NavigationItem, type NavigationMenu, type NavigationStats, NotFoundError, type OrgMember, Organization, type Page, type PaginatedResponse, type PaginationParams, type PerformanceData, type Quota, RateLimitError, type Redirect, type RedirectMapEntry, type RedirectMapSummary, type Report, Reports, type RequestOptions, type Schedule, Schedules, type SeoIssue, type Sitemap, type SitemapNode, Sitemaps, Taxonomy, type TaxonomyTerm, type UserProfile, Users, ValidationError, type Webhook, Webhooks, type Workspace, Workspaces };

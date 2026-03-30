@@ -140,6 +140,8 @@ export interface CrawlStartParams {
   credential_id?: string;
   form_auth_id?: string;
   extraction_rule_ids?: string[];
+  /** Enable duplicate page detection during crawl (default: true). */
+  detect_duplicates?: boolean;
   idempotency_key?: string;
 }
 
@@ -185,10 +187,39 @@ export interface Redirect {
   chain_length: number;
 }
 
+export interface RedirectMapEntry {
+  source_url: string;
+  destination_url: string;
+  status_code: number;
+  redirect_type: 'crawl_detected' | 'user_decision' | 'url_changed' | 'node_redirect';
+  chain_length: number;
+  notes: string;
+}
+
+export interface RedirectMapSummary {
+  total: number;
+  crawl_detected: number;
+  user_decision: number;
+  url_changed: number;
+  node_redirect: number;
+}
+
 export interface Duplicate {
-  url_a: string;
-  url_b: string;
-  similarity: number;
+  page_id_1: number;
+  page_id_2: number;
+  url_1: string;
+  url_2: string;
+  title_1?: string;
+  title_2?: string;
+  similarity_score: number;
+  duplicate_type: 'exact' | 'near' | 'partial';
+  title_match: boolean;
+  content_hash_match: boolean;
+}
+
+export interface DuplicatesResponse {
+  duplicate_pairs: Duplicate[];
+  summary: { exact: number; near: number; partial: number; total: number };
 }
 
 export interface SeoIssue {
@@ -345,11 +376,39 @@ export interface Credential {
 }
 
 export interface ExtractionRule {
-  id: string;
+  id: number;
   name: string;
+  description?: string;
+  rule_type: 'xpath' | 'css' | 'regex';
   selector: string;
-  attribute?: string;
+  target: 'text' | 'html' | 'attribute' | 'count';
+  target_attribute?: string;
+  regex_group?: number;
+  required: boolean;
+  default_value?: string;
+  match_all: boolean;
   created_at: string;
+  updated_at?: string;
+}
+
+export interface ExtractedDataItem {
+  id: number;
+  page_id: number;
+  job_id: number;
+  rule_id: number;
+  field_name: string;
+  extracted_value: string | null;
+  extraction_success: boolean;
+  error_message: string | null;
+  created_at: string;
+  page_url: string;
+  rule_name: string;
+}
+
+export interface ExtractedDataResponse {
+  data: ExtractedDataItem[];
+  count: number;
+  by_field: Record<string, { count: number; success: number }>;
 }
 
 export interface FormAuth {
